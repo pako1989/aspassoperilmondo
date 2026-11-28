@@ -585,6 +585,12 @@
                 if (r.ok) { lsSet("ia-modello", modello); fine(true, jj); return; }
                 ultimoErrore = `${r.status}: ${(jj.error && jj.error.message) || "errore"}`;
                 if (r.status === 401 || r.status === 403) { fine(false, new Error(ultimoErrore)); return; }
+                if (r.status === 404) {
+                  // modello ritirato: lo dimentico e provo quello che Google suggerisce nel messaggio
+                  if (lsGet("ia-modello") === modello) lsSet("ia-modello", "");
+                  const consigliato = ((jj.error && jj.error.message) || "").match(/models\/(gemini-[\w.-]*\w)/g);
+                  (consigliato || []).map((m) => m.replace(/^models\//, "")).forEach(prova);
+                }
                 if (r.status !== 400) return; // 503/429/404: passo ad altri modelli
               }
             } catch (e) {
@@ -592,7 +598,7 @@
             } finally { attivi--; controlla(); }
           }
           const ultimo = lsGet("ia-modello");
-          [ultimo, "gemini-flash-latest", "gemini-2.5-flash-lite"].filter(Boolean).forEach(prova);
+          [ultimo, "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-flash-latest"].filter(Boolean).forEach(prova);
           // intanto chiedo a Google quali modelli "flash" esistono oggi (i nomi cambiano spesso)
           fetch(`${URL_BASE}?pageSize=100&key=${k}`, { signal: ctrl.signal })
             .then((r) => r.json())
@@ -602,7 +608,7 @@
                 .filter((m) => /flash/.test(m.name) && (m.supportedGenerationMethods || []).includes("generateContent") && !/preview|exp|image|tts|audio|live|thinking|robotics|computer|latest/.test(m.name))
                 .map((m) => m.name.replace(/^models\//, ""))
                 .sort((p, q) => versione(q) - versione(p) || p.length - q.length)
-                .slice(0, 3)
+                .slice(0, 5)
                 .forEach(prova);
             })
             .catch(() => {})
