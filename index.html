@@ -19,7 +19,7 @@
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="style.css?v=36">
+  <link rel="stylesheet" href="style.css?v=37">
 </head>
 <body>
   <header class="barra">
@@ -42,6 +42,7 @@
       <h2><span id="conteggio"></span> posti insieme</h2>
       <button class="btn-chiudi" data-chiudi="elenco" aria-label="Chiudi">✕</button>
     </div>
+    <button id="btn-token" class="btn-secondario largo">🔑 Token GitHub (per salvare)</button>
     <ul id="lista-posti"></ul>
   </aside>
 
@@ -140,15 +141,19 @@
     <p id="luogo-stato" class="errore"></p>
   </section>
 
-  <!-- Codice d'accesso per salvare -->
+  <!-- Token GitHub per salvare (si apre da ☰ oppure da solo quando il token è scaduto) -->
   <section id="chiave" class="pannello compatto" hidden>
     <div class="pannello-testa">
-      <h2>🔑 Codice d'accesso</h2>
+      <h2>🔑 Token GitHub</h2>
       <button class="btn-chiudi" data-chiudi="chiave" aria-label="Chiudi">✕</button>
     </div>
-    <p class="data">Serve solo la prima volta su questo telefono, per poter salvare.</p>
-    <input id="ch-valore" type="password" placeholder="github_pat_…" autocomplete="off">
-    <button id="ch-salva" class="btn-primario">Salva e continua</button>
+    <p id="ch-avviso" class="errore"></p>
+    <p id="ch-stato" class="data"></p>
+    <p class="data">Serve per salvare dall'app (posti visitati, tappe, foto, viaggi) e resta solo su questo telefono.
+      <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">Crea o rinnova il token su GitHub</a></p>
+    <input id="ch-valore" type="password" placeholder="Incolla qui il token (github_pat_…)" autocomplete="off">
+    <button id="ch-salva" class="btn-primario">Salva token</button>
+    <button id="ch-rimuovi" class="btn-secondario largo">Rimuovi il token da questo telefono</button>
   </section>
 
   <!-- Foto a schermo intero -->
@@ -172,12 +177,12 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <!-- ?v=36 deve essere uguale al numero in versione.js: così il telefono scarica sempre i file nuovi -->
-  <script src="versione.js?v=36"></script>
-  <script src="posti.js?v=36"></script>
-  <script src="giochi.js?v=36"></script>
-  <script src="luoghi.js?v=36"></script>
-  <script src="app.js?v=36"></script>
-  <script src="viaggi.js?v=36"></script>
+  <!-- ?v=37 deve essere uguale al numero in versione.js: così il telefono scarica sempre i file nuovi -->
+  <script src="versione.js?v=37"></script>
+  <script src="posti.js?v=37"></script>
+  <script src="giochi.js?v=37"></script>
+  <script src="luoghi.js?v=37"></script>
+  <script src="app.js?v=37"></script>
+  <script src="viaggi.js?v=37"></script>
 </body>
 </html>

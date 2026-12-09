@@ -60,8 +60,7 @@
       return true;
     } catch (e) {
       if (e.message === "chiave") {
-        errore("Codice d'accesso non valido o scaduto: inseriscilo di nuovo.");
-        A.apri("chiave");
+        errore("Serve un token GitHub valido per salvare: tocca ☰ e poi 🔑 Token GitHub.");
       } else {
         errore("⚠️ " + e.message);
       }

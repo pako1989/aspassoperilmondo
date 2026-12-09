@@ -206,6 +206,10 @@ audio { width: 100%; }
 .riga input { flex: 1; }
 #ch-valore { margin: 10px 0; }
 #ch-salva { width: 100%; }
+#chiave { z-index: 1200; } /* sopra le altre schede, anche quando si apre da solo */
+#ch-rimuovi { margin-top: 10px; }
+#ch-stato { margin-top: 6px; }
+#btn-token { margin: 4px 0 8px; }
 .pannello.compatto { max-height: 50vh; }
 .errore { color: #d64545; margin: 4px 0 0; }
 .errore:empty { display: none; }
@@ -566,3 +570,15 @@ small.pagato { color: #2e9d5b; }
 .domanda-ia { font-weight: 600; }
 .riassunto ul.puntini { padding-left: 18px; }
 .riassunto ul.puntini li { list-style: disc; overflow: visible; margin-bottom: 4px; }
+
+.avviso-breve {
+  position: fixed;
+  z-index: 3000;
+  left: 50%; bottom: calc(var(--basso) + 24px);
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--sfondo);
+  color: var(--testo);
+  box-shadow: var(--ombra);
+}
