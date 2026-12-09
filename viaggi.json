@@ -212,11 +212,13 @@
     {
       "id": "mwjvvlvywt4",
       "nome": "Poppi",
-      "fatto": false,
+      "fatto": true,
       "lat": 43.72276,
       "lng": 11.76607,
       "dal": "2026-12-05",
-      "al": "2026-12-08"
+      "al": "2026-12-08",
+      "emoji": "🐈",
+      "data": "Dicembre 2026"
     },
     {
       "id": "mwmipfjwm19",
