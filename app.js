@@ -12,7 +12,8 @@
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(mappa);
 
-  const segnaposti = posti.map((posto, i) => {
+  const segnaposti = posti.map((posto, i) => creaSegnaposto(posto, i));
+  function creaSegnaposto(posto, i) {
     const icona = L.divIcon({
       className: "segnaposto",
       html: `<span>${posto.emoji || "📍"}</span><b class="nome-segnaposto">${testo(posto.nome)}</b>`,
@@ -22,7 +23,26 @@
     return L.marker([posto.lat, posto.lng], { icon: icona, title: posto.nome })
       .addTo(mappa)
       .on("click", () => toccaPosto(i, -1));
-  });
+  }
+
+  // Posti "Da visitare" segnati come visitati (dal 📒): si aggiungono a quelli di posti.js,
+  // con segnaposto, elenco ☰, scheda, foto e musica come gli altri.
+  const NUM_BASE = posti.length;
+  function impostaPostiVisitati(lista) {
+    const nomiBase = new Set(posti.slice(0, NUM_BASE).map((p) => p.nome));
+    const nuovi = lista.filter((x) => x.nome && !nomiBase.has(x.nome) && x.lat != null && x.lng != null);
+    const firma = (v) => JSON.stringify(v.map((p) => [p.nome, p.emoji, p.lat, p.lng, p.data || ""]));
+    if (firma(posti.slice(NUM_BASE)) === firma(nuovi)) return;
+    segnaposti.splice(NUM_BASE).forEach((m) => m.remove());
+    posti.splice(NUM_BASE);
+    nuovi.forEach((x) => {
+      posti.push({ nota: "", album: "", foto: [], musica: null, ...x, daViaggi: true });
+      segnaposti.push(creaSegnaposto(posti[posti.length - 1], posti.length - 1));
+    });
+    disegnaTappe();
+    disegnaElenco();
+    if (postoAperto !== null && postoAperto >= posti.length) { postoAperto = null; chiudi("scheda"); }
+  }
 
   // Tappe: puntini piccoli, visibili solo quando la mappa è abbastanza vicina
   const ZOOM_TAPPE = 8;
@@ -999,7 +1019,8 @@
 
   // Per viaggi.js
   window.APP = { scaricaJson: scaricaAggiunte, modificaJson, conChiave, apri, chiudi, testo, mappa,
-    misuraAperta: () => !$("misura").hidden, scegliPerMisura };
+    misuraAperta: () => !$("misura").hidden, scegliPerMisura, impostaPostiVisitati,
+    apriPosto: (nome) => { const i = posti.findIndex((p) => p.nome === nome); if (i >= 0) apriScheda(i, true); } };
 
   // --- Giochi ----------------------------------------------------------------
   $("btn-puzzle").addEventListener("click", () => {

@@ -31,6 +31,7 @@
     dati = { prenotazioni: d.prenotazioni || [], daVisitare: d.daVisitare || [] };
     if (!$("viaggi").hidden && !inModifica) disegna();
     aggiornaMappa();
+    A.impostaPostiVisitati(postiVisitati());
     if (!$("luogo").hidden) disegnaLuogo();
   }
   function ricarica() {
@@ -212,6 +213,83 @@
     livelloVisitare.addTo(A.mappa);
   }
 
+  // --- Visitato → diventa uno dei nostri posti --------------------------------
+  // In viaggi.json la voce resta in daVisitare con fatto: true, più emoji,
+  // nomePosto (il nome scelto) e data; app.js la aggiunge ai posti sulla mappa e nell'elenco ☰.
+  const EMOJI = ["📍", "❤️", "🏰", "🌊", "⛰️", "🏖️", "🌋", "🍝", "🍷", "🌲", "⛪", "🏛️", "🌅", "🎡", "💎", "🌸"];
+  const postiVisitati = () =>
+    dati.daVisitare.filter((x) => x.fatto).map((x) => ({
+      nome: x.nomePosto || x.nome, emoji: x.emoji || "📍", ...(coord(x) || {}), ...(x.data ? { data: x.data } : {})
+    }));
+
+  let visitatoDi = null;
+  function cambiaVisitato(x) {
+    if (x.fatto) {
+      if (!confirm(`Rimettere ${x.nomePosto || x.nome} tra i posti da visitare? Sparisce dai nostri posti sulla mappa.`)) return;
+      conChiave(() => salva(`Da rivisitare: ${x.nome}`, (d) => {
+        const y = d.daVisitare.find((z) => z.id === x.id);
+        if (y) y.fatto = false;
+      }));
+      return;
+    }
+    visitatoDi = x;
+    $("vi-nome").value = x.nomePosto || x.nome;
+    $("vi-emoji").value = x.emoji || "📍";
+    $("vi-data").value = x.data || new Date().toLocaleDateString("it-IT", { month: "long", year: "numeric" }).replace(/^./, (c) => c.toUpperCase());
+    $("vi-errore").textContent = "";
+    segnaEmoji();
+    A.apri("visitato");
+  }
+  function segnaEmoji() {
+    $("vi-emoji-scelta").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.textContent === $("vi-emoji").value.trim()));
+  }
+  EMOJI.forEach((em) => {
+    const b = el("button", "", em);
+    b.type = "button";
+    b.addEventListener("click", () => { $("vi-emoji").value = em; segnaEmoji(); });
+    $("vi-emoji-scelta").appendChild(b);
+  });
+  $("vi-emoji").addEventListener("input", segnaEmoji);
+  $("vi-annulla").addEventListener("click", () => A.chiudi("visitato"));
+  $("vi-salva").addEventListener("click", () => {
+    const x = visitatoDi;
+    const nome = $("vi-nome").value.trim();
+    const emoji = $("vi-emoji").value.trim() || "📍";
+    const data = $("vi-data").value.trim();
+    if (!x) return;
+    if (!nome) { $("vi-errore").textContent = "Scrivi il nome."; return; }
+    conChiave(async () => {
+      $("vi-errore").textContent = "";
+      $("vi-salva").disabled = true;
+      let c = coord(x);
+      if (!c) {
+        $("vi-errore").textContent = "Cerco il posto sulla mappa…";
+        c = await geocoda(nome) || await geocoda(x.nome);
+        if (!c) {
+          $("vi-salva").disabled = false;
+          $("vi-errore").textContent = "Non lo trovo sulla mappa: prova a scrivere il nome con la regione (es. Gubbio Umbria).";
+          return;
+        }
+      }
+      A.chiudi("visitato");
+      const ok = await salva(`Visitato: ${nome}`, (d) => {
+        const y = d.daVisitare.find((z) => z.id === x.id);
+        if (!y) return;
+        y.fatto = true;
+        y.emoji = emoji;
+        if (nome !== y.nome) y.nomePosto = nome; else delete y.nomePosto;
+        if (data) y.data = data; else delete y.data;
+        if (!coord(y)) Object.assign(y, c);
+      });
+      $("vi-salva").disabled = false;
+      if (ok) {
+        A.chiudi("viaggi");
+        A.chiudi("luogo");
+        A.apriPosto(nome);
+      }
+    });
+  });
+
   function elencoDaVisitare() {
     const corpo = $("viaggi-corpo");
     const riga = el("div", "riga");
@@ -242,11 +320,11 @@
     corpo.appendChild(el("p", "riepilogo", `${dati.daVisitare.length - fatti} da visitare · ${fatti} visitati · tocca un nome per la scheda`));
     ordinati.forEach((x) => {
       const r = el("div", "voce visita" + (x.fatto ? " fatto" : ""));
-      r.innerHTML = `<input type="checkbox" class="cb" aria-label="Visitato" ${x.fatto ? "checked" : ""}><span class="nome-luogo">${t(x.nome)}${coord(x) ? "" : " <small>(senza posizione)</small>"}</span><button class="btn-chiudi" aria-label="Elimina">✕</button>`;
-      r.querySelector("input").addEventListener("change", () => conChiave(() => salva(`${x.fatto ? "Da rivisitare" : "Visitato"}: ${x.nome}`, (d) => {
-        const y = d.daVisitare.find((z) => z.id === x.id);
-        if (y) y.fatto = !y.fatto;
-      })));
+      r.innerHTML = `<input type="checkbox" class="cb" aria-label="Visitato" ${x.fatto ? "checked" : ""}><span class="nome-luogo">${x.fatto && x.emoji ? x.emoji + " " : ""}${t(x.nomePosto || x.nome)}${coord(x) ? "" : " <small>(senza posizione)</small>"}</span><button class="btn-chiudi" aria-label="Elimina">✕</button>`;
+      r.querySelector("input").addEventListener("change", (e) => {
+        e.target.checked = !!x.fatto; // si aggiorna dopo il salvataggio
+        cambiaVisitato(x);
+      });
       r.querySelector(".nome-luogo").addEventListener("click", () => apriLuogo(x.id));
       r.querySelector("button").addEventListener("click", () => {
         if (confirm(`Togliere ${x.nome} dalla lista?`)) conChiave(() => salva(`Tolto: ${x.nome}`, (d) => { d.daVisitare = d.daVisitare.filter((z) => z.id !== x.id); }));
@@ -301,7 +379,7 @@
     // azioni
     const az = el("div", "riga");
     const vis = el("button", "btn-secondario largo", x.fatto ? "↩ Da rivisitare" : "✅ Visitato");
-    vis.addEventListener("click", () => modificaLuogo(`${x.fatto ? "Da rivisitare" : "Visitato"}: ${x.nome}`, (y) => { y.fatto = !y.fatto; }));
+    vis.addEventListener("click", () => cambiaVisitato(x));
     az.appendChild(vis);
     const mp = el("button", "btn-secondario largo", c ? "🗺 Sulla mappa" : "📍 Trova sulla mappa");
     mp.addEventListener("click", () => {
