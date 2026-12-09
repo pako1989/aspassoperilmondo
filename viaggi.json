@@ -51,7 +51,9 @@
     {
       "id": "v05",
       "nome": "Cortona",
-      "fatto": false
+      "fatto": true,
+      "emoji": "⛪",
+      "data": "Dicembre 2026"
     },
     {
       "id": "v06",
