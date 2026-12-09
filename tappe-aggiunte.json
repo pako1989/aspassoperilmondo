@@ -41,5 +41,12 @@
       "lng": 11.76393,
       "nota": "mercatini"
     }
+  ],
+  "Cortona": [
+    {
+      "nome": "Castiglione del lago",
+      "lat": 43.12716,
+      "lng": 12.04521
+    }
   ]
 }
