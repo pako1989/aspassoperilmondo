@@ -19,7 +19,7 @@
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="style.css?v=37">
+  <link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
   <header class="barra">
@@ -141,6 +141,26 @@
     <p id="luogo-stato" class="errore"></p>
   </section>
 
+  <!-- Posto da visitare segnato come visitato: diventa uno dei nostri posti -->
+  <section id="visitato" class="pannello compatto" hidden>
+    <div class="pannello-testa">
+      <h2>✅ Visitato!</h2>
+      <button class="btn-chiudi" data-chiudi="visitato" aria-label="Chiudi">✕</button>
+    </div>
+    <p class="data">Diventa uno dei nostri posti, sulla mappa e nell'elenco ☰.</p>
+    <div class="riga">
+      <input id="vi-emoji" class="campo-emoji" type="text" maxlength="8" autocomplete="off" aria-label="Emoji">
+      <input id="vi-nome" type="text" placeholder="Nome" autocomplete="off">
+    </div>
+    <div id="vi-emoji-scelta" class="scelta-emoji"></div>
+    <input id="vi-data" type="text" placeholder="Quando (es. Dicembre 2026), facoltativo" autocomplete="off">
+    <p id="vi-errore" class="errore"></p>
+    <div class="riga">
+      <button id="vi-annulla" class="btn-secondario">Annulla</button>
+      <button id="vi-salva" class="btn-primario">Salva</button>
+    </div>
+  </section>
+
   <!-- Token GitHub per salvare (si apre da ☰ oppure da solo quando il token è scaduto) -->
   <section id="chiave" class="pannello compatto" hidden>
     <div class="pannello-testa">
@@ -177,12 +197,12 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <!-- ?v=37 deve essere uguale al numero in versione.js: così il telefono scarica sempre i file nuovi -->
-  <script src="versione.js?v=37"></script>
-  <script src="posti.js?v=37"></script>
-  <script src="giochi.js?v=37"></script>
-  <script src="luoghi.js?v=37"></script>
-  <script src="app.js?v=37"></script>
-  <script src="viaggi.js?v=37"></script>
+  <!-- ?v=38 deve essere uguale al numero in versione.js: così il telefono scarica sempre i file nuovi -->
+  <script src="versione.js?v=38"></script>
+  <script src="posti.js?v=38"></script>
+  <script src="giochi.js?v=38"></script>
+  <script src="luoghi.js?v=38"></script>
+  <script src="app.js?v=38"></script>
+  <script src="viaggi.js?v=38"></script>
 </body>
 </html>

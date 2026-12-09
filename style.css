@@ -582,3 +582,9 @@ small.pagato { color: #2e9d5b; }
   color: var(--testo);
   box-shadow: var(--ombra);
 }
+
+#visitato { z-index: 1150; }
+.campo-emoji { flex: none !important; width: 64px !important; text-align: center; font-size: 24px !important; padding: 6px !important; }
+.scelta-emoji { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.scelta-emoji button { font-size: 22px; padding: 4px 6px; border: none; border-radius: 10px; background: rgba(127, 127, 127, 0.12); cursor: pointer; }
+.scelta-emoji button.on { outline: 2px solid var(--tramonto); }
