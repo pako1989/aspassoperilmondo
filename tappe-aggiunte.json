@@ -33,5 +33,13 @@
       "lat": 42.46706,
       "lng": 14.22588
     }
+  ],
+  "Poppi": [
+    {
+      "nome": "Arezzo",
+      "lat": 43.51714,
+      "lng": 11.76393,
+      "nota": "mercatini"
+    }
   ]
 }
