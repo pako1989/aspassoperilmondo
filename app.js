@@ -77,6 +77,7 @@
   function apri(id) { $(id).hidden = false; }
   function chiudi(id) {
     $(id).hidden = true;
+    if (id === "chiave") annullaAttesaChiave(); // chiuso senza salvare
     if (id === "scheda") $("scheda-musica").innerHTML = ""; // ferma la musica
     if (id === "misura") puliscMisura();
   }
@@ -105,6 +106,10 @@
       });
   }
   disegnaElenco();
+  $("btn-token").addEventListener("click", () => {
+    chiudi("elenco");
+    mostraChiave();
+  });
   $("btn-elenco").addEventListener("click", () => {
     chiudi("scheda");
     chiudi("viaggi");
@@ -534,8 +539,24 @@
   const daBase64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), (c) => c.charCodeAt(0)));
   const inBase64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 
+  // Manda una richiesta a GitHub col token. Se GitHub risponde che il token è scaduto
+  // o non ha il permesso, apre il pannello 🔑, aspetta il token nuovo e riprova da sola.
+  // Se si chiude il pannello senza salvare, finisce con l'errore "chiave".
+  const problemaToken = (r) =>
+    r.status === 401 || (r.status === 403 && r.headers.get("x-ratelimit-remaining") !== "0");
+  async function richiestaGitHub(url, opzioni = {}) {
+    for (;;) {
+      const r = await fetch(url, { ...opzioni, headers: { ...intestazioni(), ...(opzioni.headers || {}) } });
+      if (!problemaToken(r)) return r;
+      await chiediNuovaChiave(r.status);
+    }
+  }
+
   async function scaricaAggiunte(file = FILE_AGGIUNTE) {
-    const r = await fetch(`${api(file)}?ref=main&t=${Date.now()}`, { headers: intestazioni(), cache: "no-store" });
+    const indirizzo = `${api(file)}?ref=main&t=${Date.now()}`;
+    let r = await fetch(indirizzo, { headers: intestazioni(), cache: "no-store" });
+    // token scaduto: per leggere non serve (il repo è pubblico), riprova senza
+    if (r.status === 401) r = await fetch(indirizzo, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" });
     if (r.status === 404) return { dati: {}, sha: null };
     if (!r.ok) throw new Error(`GitHub ha risposto ${r.status}`);
     const j = await r.json();
@@ -566,9 +587,9 @@
     for (let tentativo = 0; tentativo < 2; tentativo++) {
       const { dati, sha } = await scaricaAggiunte();
       dati[nomePosto] = (dati[nomePosto] || []).concat(tappa);
-      const r = await fetch(api(FILE_AGGIUNTE), {
+      const r = await richiestaGitHub(api(FILE_AGGIUNTE), {
         method: "PUT",
-        headers: { ...intestazioni(), "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: `Nuova tappa: ${tappa.nome} (${nomePosto})`,
           content: inBase64(JSON.stringify(dati, null, 2) + "\n"),
@@ -655,7 +676,7 @@
   $("nt-salva").addEventListener("click", async () => {
     if (!leggiChiave()) {
       dopoChiave = () => $("nt-salva").click();
-      apri("chiave");
+      mostraChiave();
       return;
     }
     const p = posti[postoAperto];
@@ -678,24 +699,91 @@
       $("nt-salva").disabled = false;
       $("nt-stato").textContent = "";
       if (e.message === "chiave") {
-        $("nt-errore").textContent = "Codice d'accesso non valido o scaduto: inseriscilo di nuovo.";
-        apri("chiave");
+        $("nt-errore").textContent = "Serve un token GitHub valido per salvare: tocca ☰ e poi 🔑 Token GitHub.";
       } else {
         $("nt-errore").textContent = e.message;
       }
     }
   });
 
-  // Codice d'accesso GitHub, salvato solo su questo telefono
+  // Token GitHub, salvato solo su questo telefono.
+  // Il pannello 🔑 si apre da ☰ → "Token GitHub", oppure da solo quando serve:
+  // - manca il token → dopo il salvataggio fa l'azione chiesta (dopoChiave)
+  // - GitHub risponde 401/403 → dopo il salvataggio la richiesta riparte da sola (attesaChiave)
   let dopoChiave = null;
-  $("ch-salva").addEventListener("click", () => {
-    try { localStorage.setItem("chiave-github", $("ch-valore").value.trim()); } catch (e) {}
+  let attesaChiave = null;
+  function mostraChiave(avviso) {
+    const k = leggiChiave();
+    $("ch-avviso").textContent = avviso || "";
+    $("ch-stato").textContent = k
+      ? `Token salvato su questo telefono (…${k.slice(-4)}). Per cambiarlo incolla qui sotto quello nuovo.`
+      : "Nessun token salvato su questo telefono.";
+    $("ch-rimuovi").hidden = !k;
     $("ch-valore").value = "";
-    chiudi("chiave");
+    apri("chiave");
+    $("ch-valore").focus();
+  }
+  function chiediNuovaChiave(stato) {
+    annullaAttesaChiave();
+    const avviso = stato === 401
+      ? (leggiChiave() ? "⚠️ Il token GitHub è scaduto o non è più valido. Incolla quello nuovo: poi salvo da solo."
+                       : "Per salvare serve il token GitHub. Incollalo qui: poi salvo da solo.")
+      : "⚠️ Il token non ha il permesso di salvare: su GitHub deve avere “Contents: Read and write” su aspassoperilmondo. Incolla un token giusto: poi salvo da solo.";
+    return new Promise((ok, no) => {
+      attesaChiave = { ok, no };
+      mostraChiave(avviso);
+    });
+  }
+  function annullaAttesaChiave() {
+    const a = attesaChiave;
+    attesaChiave = null;
+    if (a) a.no(new Error("chiave"));
+  }
+
+  $("ch-salva").addEventListener("click", async () => {
+    const nuova = $("ch-valore").value.trim();
+    if (!nuova) { $("ch-avviso").textContent = "Incolla prima il token."; return; }
+    const btn = $("ch-salva");
+    btn.disabled = true;
+    $("ch-avviso").textContent = "";
+    $("ch-stato").textContent = "Controllo il token…";
+    let risposta = null;
+    try {
+      risposta = await fetch(`https://api.github.com/repos/${REPO}?t=${Date.now()}`, {
+        headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${nuova}` },
+        cache: "no-store"
+      });
+    } catch (e) { /* senza rete: lo salvo lo stesso */ }
+    btn.disabled = false;
+    if (risposta && risposta.status === 401) {
+      $("ch-stato").textContent = "";
+      $("ch-avviso").textContent = "⚠️ GitHub non accetta questo token: è scaduto o non è stato copiato tutto. Riprova.";
+      return;
+    }
+    try { localStorage.setItem("chiave-github", nuova); } catch (e) {}
+    $("ch-valore").value = "";
+    const attesa = attesaChiave;
+    attesaChiave = null;
     const azione = dopoChiave;
     dopoChiave = null;
-    if (azione) azione();
+    chiudi("chiave");
+    if (attesa) attesa.ok();
+    else if (azione) azione();
+    else mostraAvviso("🔑 Token salvato ✅");
   });
+  $("ch-rimuovi").addEventListener("click", () => {
+    if (!confirm("Togliere il token da questo telefono? Per salvare dovrai incollarlo di nuovo.")) return;
+    try { localStorage.removeItem("chiave-github"); } catch (e) {}
+    mostraChiave("Token rimosso da questo telefono.");
+  });
+  // Messaggio breve in basso, che sparisce da solo
+  function mostraAvviso(testo) {
+    const d = document.createElement("div");
+    d.className = "avviso-breve";
+    d.textContent = testo;
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 2500);
+  }
 
 
   // --- Foto e audio caricati dall'app ---------------------------------------
@@ -775,9 +863,9 @@
   }
 
   async function mettiFile(path, blob, messaggio) {
-    const r = await fetch(api(path), {
+    const r = await richiestaGitHub(api(path), {
       method: "PUT",
-      headers: { ...intestazioni(), "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message: messaggio, content: await inBase64Blob(blob), branch: "main" })
     });
     if (r.status === 401 || r.status === 403) throw new Error("chiave");
@@ -789,9 +877,9 @@
     for (let tentativo = 0; tentativo < 3; tentativo++) {
       const { dati, sha } = await scaricaAggiunte(file);
       modifica(dati);
-      const r = await fetch(api(file), {
+      const r = await richiestaGitHub(api(file), {
         method: "PUT",
-        headers: { ...intestazioni(), "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: messaggio,
           content: inBase64(JSON.stringify(dati, null, 2) + "\n"),
@@ -809,26 +897,25 @@
 
   function erroreMedia(e) {
     if (e.message === "chiave") {
-      $("media-stato").textContent = "Codice d'accesso non valido o scaduto: inseriscilo di nuovo.";
-      apri("chiave");
+      $("media-stato").textContent = "Serve un token GitHub valido per salvare: tocca ☰ e poi 🔑 Token GitHub.";
     } else {
       $("media-stato").textContent = "⚠️ " + e.message;
     }
   }
 
   function conChiave(azione) {
-    if (!leggiChiave()) { dopoChiave = azione; apri("chiave"); return; }
+    if (!leggiChiave()) { dopoChiave = azione; mostraChiave(); return; }
     azione();
   }
   async function eliminaFile(path) {
-    const r = await fetch(`${api(path)}?ref=main&t=${Date.now()}`, { headers: intestazioni(), cache: "no-store" });
+    const r = await richiestaGitHub(`${api(path)}?ref=main&t=${Date.now()}`, { cache: "no-store" });
     if (r.status === 404) return;
     if (r.status === 401 || r.status === 403) throw new Error("chiave");
     if (!r.ok) throw new Error(`GitHub ha risposto ${r.status}`);
     const { sha } = await r.json();
-    const d = await fetch(api(path), {
+    const d = await richiestaGitHub(api(path), {
       method: "DELETE",
-      headers: { ...intestazioni(), "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message: `Elimina ${path}`, sha, branch: "main" })
     });
     if (!d.ok && d.status !== 404) throw new Error(`GitHub ha risposto ${d.status}`);
