@@ -241,6 +241,13 @@
       "fatto": false,
       "lat": 42.83158,
       "lng": 11.58587
+    },
+    {
+      "id": "my50g40uhmm",
+      "nome": "Palermo",
+      "fatto": false,
+      "lat": 38.11123,
+      "lng": 13.35244
     }
   ]
 }
