@@ -286,6 +286,13 @@
       "id": "my5189lnwfe",
       "nome": "Livor",
       "fatto": false
+    },
+    {
+      "id": "my518ojq4lc",
+      "nome": "Calambrone",
+      "fatto": false,
+      "lat": 43.59472,
+      "lng": 10.29737
     }
   ]
 }
