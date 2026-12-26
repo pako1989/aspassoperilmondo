@@ -276,6 +276,13 @@
       "fatto": false,
       "lat": 43.59472,
       "lng": 10.29737
+    },
+    {
+      "id": "my519fevmno",
+      "nome": "Livorno centro",
+      "fatto": false,
+      "lat": 43.58705,
+      "lng": 10.31921
     }
   ]
 }
